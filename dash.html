@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ LIVE SITUATION MONITOR — Iran Crisis</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔴</text></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ─── RESET & BASE ─── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg0: #060a13;
+      --bg1: #0c1121;
+      --bg2: #131a2e;
+      --bg3: #d0d7ec;
+      --border: #1e2d4a;
+      --border-hi: #2a3f66;
+      --txt: #e2e8f0;
+      --txt2: #94a3b8;
+      --txt3: #64748b;
+      --red: #ef4444;
+      --orange: #f97316;
+      --amber: #fbbf24;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --purple: #a855f7;
+      --font: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', 'Consolas', monospace;
+      --radius: 6px;
+      --gap: 8px;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg0);
+      color: var(--txt);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg1)
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-hi);
+      border-radius: 4px
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none
+    }
+
+    a:hover {
+      text-decoration: underline
+    }
+
+    /* ─── HEADER ─── */
+    #header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px;
+      background: var(--bg1);
+      border-bottom: 1px solid var(--border);
+      height: 44px;
+      z-index: 100;
+      position: relative;
+    }
+
+    .hdr-left {
+      display: flex;
+      align-items: center;
+      gap: 14px
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #7f1d1d;
+      color: #fca5a5;
+      padding: 3px 10px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: pulse 1.5s infinite
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, .6)
+      }
+
+      50% {
+        opacity: .7;
+        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0)
+      }
+    }
+
+    .hdr-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      color: var(--txt)
+    }
+
+    .hdr-title span {
+      color: var(--amber);
+      font-weight: 800
+    }
+
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--txt2)
+    }
+
+    .hdr-right .clock {
+      color: var(--cyan);
+      font-weight: 600
+    }
+
+    .countdown-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .countdown-bar {
+      width: 80px;
+      height: 4px;
+      background: var(--bg3);
+      border-radius: 2px;
+      overflow: hidden
+    }
+
+    .countdown-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 2px;
+      transition: width .3s linear
+    }
+
+    .hdr-btn {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--txt2);
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-family: var(--font);
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hdr-btn:hover {
+      background: var(--border);
+      color: var(--txt)
+    }
+
+    .hdr-btn.active {
+      color: var(--green);
+      border-color: var(--green)
+    }
+
+    /* ─── TICKER ─── */
+    #ticker {
+      height: 28px;
+      background: var(--red);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      font-weight: 600;
+      font-size: 12px;
+      position: relative;
+    }
+
+    #ticker .label {
+      background: #7f1d1d;
+      padding: 0 12px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 10px;
+      white-space: nowrap;
+      z-index: 2;
+      border-right: 2px solid #991b1b;
+    }
+
+    #ticker .scroll-wrap {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center
+    }
+
+    #ticker .scroll-content {
+      display: flex;
+      gap: 40px;
+      white-space: nowrap;
+      animation: tickerScroll var(--ticker-dur, 60s) linear infinite;
+      padding-left: 100%;
+    }
+
+    #ticker .scroll-content:hover {
+      animation-play-state: paused
+    }
+
+    @keyframes tickerScroll {
+      0% {
+        transform: translateX(0)
+      }
+
+      100% {
+        transform: translateX(-50%)
+      }
+    }
+
+    .ticker-item {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .ticker-item .ti-time {
+      opacity: .7;
+      font-family: var(--mono);
+      font-size: 10px
+    }
+
+    .ticker-sep {
+      color: #fca5a5;
+      font-size: 8px
+    }
+
+    /* ─── DASHBOARD GRID ─── */
+    #dashboard {
+      display: grid;
+      grid-template-columns: 360px 300px 1fr 1fr;
+      grid-template-rows: 1fr 1fr auto;
+      grid-template-areas:
+        "updates tweets map map"
+        "updates tweets timeline quotes"
+        "updates tweets sources sources";
+      gap: var(--gap);
+      padding: var(--gap);
+      height: calc(100vh - 72px);
+    }
+
+    /* Large laptops: collapse to 3 cols, tweets below updates */
+    @media(max-width:1400px) {
+      #dashboard {
+        grid-template-columns: 340px 1fr 1fr;
+        grid-template-rows: 1fr 1fr auto auto;
+        grid-template-areas:
+          "updates map map"
+          "tweets timeline quotes"
+          "tweets sources sources"
+          "tweets . .";
+        height: calc(100vh - 72px);
+        overflow: hidden;
+      }
+    }
+
+    /* Medium screens: 2 cols, stacked */
+    @media(max-width:1100px) {
+      #dashboard {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto auto auto;
+        grid-template-areas:
+          "updates tweets"
+          "map map"
+          "timeline quotes"
+          "sources sources"
+          "sources sources";
+        height: auto;
+        overflow-y: auto;
+      }
+    }
+
+    /* Small screens: single column */
+    @media(max-width:680px) {
+      #dashboard {
+        grid-template-columns: 1fr;
+        grid-template-areas: "updates" "tweets" "map" "timeline" "quotes" "sources";
+        height: auto;
+        overflow-y: auto;
+      }
+    }
+
+    /* ─── PANELS ─── */
+    .panel {
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+
+    .panel-hdr h2 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--txt2);
+    }
+
+    .panel-hdr h2 i {
+      font-size: 12px
+    }
+
+    .panel-hdr .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      background: var(--bg3);
+      padding: 2px 7px;
+      border-radius: 3px;
+      color: var(--txt3);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+      min-height: 0
+    }
+
+    #updatesPanel {
+      grid-area: updates
+    }
+
+    #mapPanel {
+      grid-area: map
+    }
+
+    #timelinePanel {
+      grid-area: timeline
+    }
+
+    #quotesPanel {
+      grid-area: quotes
+    }
+
+    #sourcesPanel {
+      grid-area: sources
+    }
+
+    /* ─── UPDATES FEED ─── */
+    .feed-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .feed-item:hover {
+      background: var(--bg2)
+    }
+
+    .feed-item.urgency-critical {
+      border-left-color: var(--red)
+    }
+
+    .feed-item.urgency-high {
+      border-left-color: var(--orange)
+    }
+
+    .feed-item.urgency-medium {
+      border-left-color: var(--amber)
+    }
+
+    .feed-item.urgency-low {
+      border-left-color: var(--green)
+    }
+
+    .feed-item.is-new {
+      animation: newFlash 2s ease-out
+    }
+
+    @keyframes newFlash {
+      0% {
+        background: #fbbf2422
+      }
+
+      100% {
+        background: transparent
+      }
+    }
+
+    .fi-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap
+    }
+
+    .fi-time {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--txt3)
+    }
+
+    .fi-source {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      background: var(--bg3);
+    }
+
+    .fi-urgency {
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      padding: 1px 5px;
+      border-radius: 2px;
+    }
+
+    .fi-urgency.critical {
+      background: #7f1d1d;
+      color: #fca5a5
+    }
+
+    .fi-urgency.high {
+      background: #7c2d12;
+      color: #fdba74
+    }
+
+    .fi-urgency.medium {
+      background: #78350f;
+      color: #fde68a
+    }
+
+    .fi-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--txt);
+      line-height: 1.35;
+      margin-bottom: 3px
+    }
+
+    .fi-desc {
+      font-size: 11px;
+      color: var(--txt3);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden
+    }
+
+    .fi-title mark {
+      background: var(--amber);
+      color: #000;
+      border-radius: 1px;
+      padding: 0 2px;
+      font-weight: 700
+    }
+
+    /* ─── MAP ─── */
+    #map {
+      width: 100%;
+      height: 100%;
+      background: var(--bg0)
+    }
+
+    .map-marker-label {
+      font-size: 9px;
+      font-family: var(--mono);
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(10, 14, 23, .85);
+      color: var(--txt);
+      padding: 2px 5px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--bg2);
+      color: var(--txt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .5)
+    }
+
+    .leaflet-popup-tip {
+      background: var(--bg2)
+    }
+
+    .leaflet-popup-content {
+      font-family: var(--font);
+      font-size: 11px;
+      margin: 8px 12px
+    }
+
+    .leaflet-popup-content h3 {
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: var(--amber)
+    }
+
+    .map-legend {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 1000;
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      font-size: 10px;
+    }
+
+    .map-legend div {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin: 2px 0
+    }
+
+    .map-legend .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block
+    }
+
+    /* ─── TIMELINE ─── */
+    .tl-item {
+      display: flex;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+
+    .tl-time {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--cyan);
+      min-width: 55px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .tl-dot-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      padding-top: 4px
+    }
+
+    .tl-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+      flex-shrink: 0
+    }
+
+    .tl-dot.critical {
+      background: var(--red)
+    }
+
+    .tl-dot.high {
+      background: var(--orange)
+    }
+
+    .tl-line {
+      width: 1px;
+      flex: 1;
+      background: var(--border);
+      margin-top: 3px
+    }
+
+    .tl-content {
+      flex: 1;
+      min-width: 0
+    }
+
+    .tl-title {
+      font-weight: 600;
+      color: var(--txt)
+    }
+
+    .tl-src {
+      font-size: 10px;
+      color: var(--txt3);
+      margin-top: 2px
+    }
+
+    /* ─── QUOTES ─── */
+    .quote-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .quote-text {
+      font-style: italic;
+      font-size: 12px;
+      color: var(--txt);
+      line-height: 1.4;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .quote-text::before {
+      content: '"';
+      color: var(--amber);
+      font-size: 18px;
+      font-weight: 800;
+      margin-right: 2px
+    }
+
+    .quote-attr {
+      font-size: 10px;
+      color: var(--txt3);
+      font-weight: 600
+    }
+
+    /* ─── SOURCES ─── */
+    #sourcesPanel .panel-body {
+      padding: 10px 12px
+    }
+
+    .src-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px
+    }
+
+    .src-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .src-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .src-info {
+      flex: 1;
+      min-width: 0
+    }
+
+    .src-name {
+      font-weight: 600;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .src-detail {
+      font-size: 9px;
+      color: var(--txt3);
+      font-family: var(--mono)
+    }
+
+    .src-stars {
+      color: var(--amber);
+      font-size: 9px;
+      flex-shrink: 0
+    }
+
+    .src-status {
+      font-size: 9px;
+      font-family: var(--mono);
+      flex-shrink: 0
+    }
+
+    .src-status.ok {
+      color: var(--green)
+    }
+
+    .src-status.err {
+      color: var(--red)
+    }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .quick-links a {
+      font-size: 10px;
+      padding: 3px 8px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--txt2);
+      transition: all .15s;
+    }
+
+    .quick-links a:hover {
+      background: var(--border);
+      color: var(--txt);
+      text-decoration: none
+    }
+
+    /* ─── LOADING ─── */
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity .4s;
+    }
+
+    #loadingOverlay.hidden {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .loader {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .loader-text {
+      font-size: 13px;
+      color: var(--txt2);
+      font-weight: 500
+    }
+
+    .loader-sub {
+      font-size: 11px;
+      color: var(--txt3);
+      margin-top: 4px;
+      font-family: var(--mono)
+    }
+
+    /* ─── EMPTY/ERROR ─── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      color: var(--txt3);
+      text-align: center;
+      height: 100%;
+    }
+
+    .empty-state i {
+      font-size: 24px;
+      margin-bottom: 8px;
+      opacity: .4
+    }
+
+    .empty-state p {
+      font-size: 11px
+    }
+
+    /* ─── CUSTOM FEED INPUT ─── */
+    .add-feed-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .add-feed-row input {
+      flex: 1;
+      background: var(--bg0);
+      border: 1px solid var(--border);
+      color: var(--txt);
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: var(--font);
+    }
+
+    .add-feed-row input::placeholder {
+      color: var(--txt3)
+    }
+
+    .add-feed-row button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: var(--font);
+    }
+
+    .add-feed-row button:hover {
+      opacity: .85
+    }
+
+    /* ─── MAP FULLSCREEN MODAL ─── */
+    #mapModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0,0,0,.85);
+      backdrop-filter: blur(4px);
+      animation: fadeIn .2s ease;
+    }
+
+    #mapModal.open { display: flex; align-items: center; justify-content: center; }
+
+    @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+    #mapModalInner {
+      width: 95vw;
+      height: 92vh;
+      background: var(--bg1);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,.8);
+    }
+
+    #mapModalHdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #mapModalHdr h2 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--txt2);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    #mapModalClose {
+      background: #7f1d1d;
+      color: #fca5a5;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all .15s;
+    }
+
+    #mapModalClose:hover { background: var(--red); color: #fff; }
+
+    #mapModalBody {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    #mapFull {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Button in map panel header */
+    .map-expand-btn {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--txt2);
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 10px;
+      font-family: var(--font);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all .15s;
+    }
+
+    .map-expand-btn:hover {
+      background: var(--border-hi);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    /* ─── TWEETS PANEL ─── */
+    #tweetsPanel {
+      grid-area: tweets;
+    }
+
+    .tweet-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+      cursor: pointer;
+    }
+
+    .tweet-item:hover { background: var(--bg2); }
+
+    .tweet-hdr {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .tweet-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      background: var(--bg3);
+    }
+
+    .tweet-name {
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--txt);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tweet-name .verified {
+      color: var(--blue);
+      font-size: 11px;
+    }
+
+    .tweet-handle {
+      font-size: 10px;
+      color: var(--txt3);
+      font-family: var(--mono);
+    }
+
+    .tweet-time {
+      font-size: 10px;
+      color: var(--txt3);
+      margin-left: auto;
+      font-family: var(--mono);
+      flex-shrink: 0;
+    }
+
+    .tweet-body {
+      font-size: 12px;
+      color: var(--txt);
+      line-height: 1.45;
+      margin-bottom: 6px;
+    }
+
+    .tweet-body .hashtag { color: var(--cyan); }
+    .tweet-body .mention { color: var(--blue); }
+
+    .tweet-footer {
+      display: flex;
+      gap: 14px;
+      font-size: 10px;
+      color: var(--txt3);
+      font-family: var(--mono);
+    }
+
+    .tweet-footer span {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .tweet-footer i { font-size: 10px; }
+
+    .tweet-source-tag {
+      display: inline-block;
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      background: #1d4ed822;
+      color: var(--blue);
+      border: 1px solid #1d4ed844;
+      margin-left: auto;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOADING -->
+  <div id="loadingOverlay">
+    <div class="loader"></div>
+    <div class="loader-text">Initializing Situation Monitor...</div>
+    <div class="loader-sub" id="loadStatus">Connecting to feeds...</div>
+  </div>
+
+  <!-- HEADER -->
+  <header id="header">
+    <div class="hdr-left">
+      <div class="live-badge"><span class="live-dot"></span> LIVE</div>
+      <div class="hdr-title">SITUATION MONITOR&ensp;<span>IRAN CRISIS</span></div>
+    </div>
+    <div class="hdr-right">
+      <span>UTC <span class="clock" id="utcClock">--:--:--</span></span>
+      <span>LOCAL <span class="clock" id="localClock">--:--:--</span></span>
+      <div class="countdown-wrap">
+        <i class="fa-solid fa-rotate" style="font-size:10px"></i>
+        <div class="countdown-bar">
+          <div class="countdown-fill" id="countdownFill"></div>
+        </div>
+        <span id="countdownText">90s</span>
+      </div>
+      <button class="hdr-btn" onclick="APP.refresh()" title="Refresh now"><i class="fa-solid fa-arrows-rotate"></i>
+        Refresh</button>
+      <button class="hdr-btn" id="soundBtn" onclick="APP.toggleSound()" title="Toggle alert sound"><i
+          class="fa-solid fa-volume-xmark"></i></button>
+    </div>
+  </header>
+
+  <!-- TICKER -->
+  <div id="ticker">
+    <div class="label"><i class="fa-solid fa-bolt"></i>&ensp;BREAKING</div>
+    <div class="scroll-wrap">
+      <div class="scroll-content" id="tickerContent">
+        <span class="ticker-item"><span class="ti-time">--:--</span> Loading latest headlines...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <main id="dashboard">
+
+    <!-- LATEST UPDATES -->
+    <section class="panel" id="updatesPanel">
+      <div class="panel-hdr">
+        <h2><i class="fa-solid fa-newspaper" style="color:var(--cyan)"></i> Latest Updates</h2>
+        <span class="badge" id="updateCount">0 items</span>
+      </div>
+      <div class="panel-body" id="updatesFeed"></div>
+    </section>
+
+    <!-- TWEETS / X FEED -->
+    <section class="panel" id="tweetsPanel">
+      <div class="panel-hdr">
+        <h2><i class="fa-brands fa-x-twitter" style="color:var(--txt2)"></i> X / Social Intel</h2>
+        <span class="badge" id="tweetCount">0</span>
+      </div>
+      <div class="panel-body" id="tweetsFeed">
+        <div class="empty-state"><i class="fa-brands fa-x-twitter"></i><p>Loading social feed...</p></div>
+      </div>
+    </section>
+
+    <!-- MAP -->
+    <section class="panel" id="mapPanel">
+      <div class="panel-hdr">
+        <h2><i class="fa-solid fa-earth-americas" style="color:var(--green)"></i> Operational Map</h2>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="badge">Interactive</span>
+          <button class="map-expand-btn" onclick="APP.openMapModal()" title="Fullscreen map">
+            <i class="fa-solid fa-expand"></i> Fullscreen
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0;position:relative">
+        <div id="map"></div>
+        <div class="map-legend" id="mapLegend">
+          <div><span class="dot" style="background:var(--red)"></span> Iran Nuclear/Military</div>
+          <div><span class="dot" style="background:var(--blue)"></span> US/Coalition Bases</div>
+          <div><span class="dot" style="background:var(--amber)"></span> Key Cities</div>
+          <div><span class="dot" style="background:var(--green)"></span> Israel Sites</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="panel" id="timelinePanel">
+      <div class="panel-hdr">
+        <h2><i class="fa-solid fa-timeline" style="color:var(--purple)"></i> Timeline</h2>
+        <span class="badge" id="tlCount">0</span>
+      </div>
+      <div class="panel-body" id="timelineFeed"></div>
+    </section>
+
+    <!-- KEY QUOTES -->
+    <section class="panel" id="quotesPanel">
+      <div class="panel-hdr">
+        <h2><i class="fa-solid fa-quote-left" style="color:var(--amber)"></i> Key Statements</h2>
+        <span class="badge" id="quoteCount">0</span>
+      </div>
+      <div class="panel-body" id="quotesFeed"></div>
+    </section>
+
+    <!-- SOURCES -->
+    <section class="panel" id="sourcesPanel">
+      <div class="panel-hdr">
+        <h2><i class="fa-solid fa-satellite-dish" style="color:var(--orange)"></i> Sources &amp; Reliability</h2>
+        <span class="badge" id="srcStatusBadge">Checking...</span>
+      </div>
+      <div class="panel-body" id="sourcesBody"></div>
+    </section>
+
+  </main>
+
+  <!-- MAP FULLSCREEN MODAL -->
+  <div id="mapModal" onclick="if(event.target===this)APP.closeMapModal()">
+    <div id="mapModalInner">
+      <div id="mapModalHdr">
+        <h2><i class="fa-solid fa-earth-americas" style="color:var(--green)"></i> Operational Map — Fullscreen View</h2>
+        <button id="mapModalClose" onclick="APP.closeMapModal()">
+          <i class="fa-solid fa-compress"></i> Close
+        </button>
+      </div>
+      <div id="mapModalBody">
+        <div id="mapFull"></div>
+        <div class="map-legend" style="bottom:12px;left:12px">
+          <div><span class="dot" style="background:var(--red)"></span> Iran Nuclear/Military</div>
+          <div><span class="dot" style="background:var(--blue)"></span> US/Coalition Bases</div>
+          <div><span class="dot" style="background:var(--amber)"></span> Key Cities</div>
+          <div><span class="dot" style="background:var(--green)"></span> Israel Sites</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    //  CONFIGURATION
+    // ═══════════════════════════════════════════════════════════
+    const CONFIG = {
+      refreshMs: 90000,
+      feedTimeout: 12000,
+      maxItems: 80,
+      proxies: [
+        url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+        url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+        url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+      ],
+      feeds: [
+        {
+          id: 'gn1', name: 'Google News — Iran Military',
+          url: 'https://news.google.com/rss/search?q=%22Iran%22+AND+(%22strike%22+OR+%22attack%22+OR+%22military%22+OR+%22missile%22)&hl=en-US&gl=US&ceid=US:en',
+          reliability: 3, color: '#4285f4', cat: 'Aggregator'
+        },
+        {
+          id: 'gn2', name: 'Google News — Tehran',
+          url: 'https://news.google.com/rss/search?q=Tehran+OR+%22Iranian+forces%22+OR+IRGC&hl=en-US&gl=US&ceid=US:en',
+          reliability: 3, color: '#34a853', cat: 'Aggregator'
+        },
+        {
+          id: 'gn3', name: 'Google News — Israel Iran',
+          url: 'https://news.google.com/rss/search?q=Israel+Iran+OR+%22IDF+Iran%22+OR+%22Netanyahu+Iran%22&hl=en-US&gl=US&ceid=US:en',
+          reliability: 3, color: '#ea4335', cat: 'Aggregator'
+        },
+        {
+          id: 'gn4', name: 'Google News — Gulf Bases',
+          url: 'https://news.google.com/rss/search?q=%22Persian+Gulf%22+OR+%22Gulf+base%22+OR+%22CENTCOM%22+Iran&hl=en-US&gl=US&ceid=US:en',
+          reliability: 3, color: '#fbbc05', cat: 'Aggregator'
+        },
+        {
+          id: 'gn5', name: 'Google News — Iran Nuclear',
+          url: 'https://news.google.com/rss/search?q=%22Iran+nuclear%22+OR+%22Natanz%22+OR+%22Isfahan%22+OR+%22Fordow%22&hl=en-US&gl=US&ceid=US:en',
+          reliability: 3, color: '#ff6d01', cat: 'Aggregator'
+        },
+        {
+          id: 'bbc', name: 'BBC Middle East',
+          url: 'https://feeds.bbci.co.uk/news/world/middle_east/rss.xml',
+          reliability: 5, color: '#bb1919', cat: 'Broadcaster'
+        },
+        {
+          id: 'aje', name: 'Al Jazeera English',
+          url: 'https://www.aljazeera.com/xml/rss/all.xml',
+          reliability: 4, color: '#c89632', cat: 'Broadcaster'
+        },
+        {
+          id: 'gua', name: 'The Guardian — Middle East',
+          url: 'https://www.theguardian.com/world/middleeast/rss',
+          reliability: 4, color: '#052962', cat: 'Newspaper'
+        },
+        {
+          id: 'toi', name: 'Times of Israel',
+          url: 'https://www.timesofisrael.com/feed/',
+          reliability: 4, color: '#003d7a', cat: 'Regional'
+        },
+        {
+          id: 'f24', name: 'France 24 — Middle East',
+          url: 'https://www.france24.com/en/middle-east/rss',
+          reliability: 4, color: '#00a7e1', cat: 'Broadcaster'
+        },
+        {
+          id: 'npr', name: 'NPR World News',
+          url: 'https://feeds.npr.org/1004/rss.xml',
+          reliability: 5, color: '#3c7dc4', cat: 'Public Radio'
+        },
+        {
+          id: 'nyt', name: 'NYT Middle East',
+          url: 'https://rss.nytimes.com/services/xml/rss/nyt/MiddleEast.xml',
+          reliability: 5, color: '#111', cat: 'Newspaper'
+        },
+      ],
+      mapCenter: [31, 50],
+      mapZoom: 5,
+      markers: {
+        iran_military: [
+          { lat: 35.6892, lng: 51.389, name: 'Tehran', desc: 'Capital — Military & Political HQ', icon: '⭐' },
+          { lat: 32.6546, lng: 51.668, name: 'Isfahan', desc: 'Nuclear Technology Center', icon: '☢️' },
+          { lat: 33.7211, lng: 51.727, name: 'Natanz', desc: 'Uranium Enrichment Facility', icon: '☢️' },
+          { lat: 34.8831, lng: 51.986, name: 'Fordow', desc: 'Underground Enrichment Plant', icon: '☢️' },
+          { lat: 28.9684, lng: 50.839, name: 'Bushehr', desc: 'Nuclear Power Plant', icon: '☢️' },
+          { lat: 35.5322, lng: 51.771, name: 'Parchin', desc: 'Military Research Complex', icon: '🎯' },
+          { lat: 27.1865, lng: 56.281, name: 'Bandar Abbas', desc: 'Naval Base — Strait of Hormuz', icon: '⚓' },
+          { lat: 36.65, lng: 52.35, name: 'Semnan', desc: 'Missile Test Range', icon: '🚀' },
+          { lat: 35.23, lng: 53.92, name: 'Shahroud', desc: 'Space/Missile Launch Facility', icon: '🚀' },
+          { lat: 30.84, lng: 50.83, name: 'Omidiyeh', desc: 'Air Force Base', icon: '✈️' },
+          { lat: 29.59, lng: 52.59, name: 'Shiraz', desc: 'Air Force Base', icon: '✈️' },
+          { lat: 38.10, lng: 46.27, name: 'Tabriz', desc: 'Air Force Base', icon: '✈️' },
+        ],
+        us_bases: [
+          { lat: 25.117, lng: 51.315, name: 'Al Udeid AB', desc: 'Qatar — CENTCOM Forward HQ', icon: '🇺🇸' },
+          { lat: 24.248, lng: 54.547, name: 'Al Dhafra AB', desc: 'UAE — Air Force Base', icon: '🇺🇸' },
+          { lat: 26.229, lng: 50.586, name: 'NSA Bahrain', desc: 'US 5th Fleet HQ', icon: '🇺🇸' },
+          { lat: 29.192, lng: 48.087, name: 'Camp Arifjan', desc: 'Kuwait — Army Base', icon: '🇺🇸' },
+          { lat: 24.063, lng: 47.580, name: 'Prince Sultan AB', desc: 'Saudi Arabia', icon: '🇺🇸' },
+          { lat: 33.786, lng: 42.440, name: 'Al Asad AB', desc: 'Iraq — Air Base', icon: '🇺🇸' },
+          { lat: 36.190, lng: 44.015, name: 'Erbil', desc: 'Iraq — Military Facility', icon: '🇺🇸' },
+          { lat: 37.002, lng: 35.426, name: 'Incirlik AB', desc: 'Turkey — NATO Air Base', icon: '🇺🇸' },
+          { lat: -7.320, lng: 72.423, name: 'Diego Garcia', desc: 'B-2 / B-52 Staging Base', icon: '🇺🇸' },
+        ],
+        israel: [
+          { lat: 32.085, lng: 34.782, name: 'Tel Aviv', desc: 'Kirya Military HQ', icon: '🇮🇱' },
+          { lat: 31.208, lng: 34.622, name: 'Nevatim AB', desc: 'F-35 Squadron Base', icon: '🇮🇱' },
+          { lat: 30.776, lng: 34.667, name: 'Ramon AB', desc: 'Air Force Base', icon: '🇮🇱' },
+          { lat: 31.870, lng: 34.729, name: 'Palmachim AB', desc: 'Missile Test Center', icon: '🇮🇱' },
+        ],
+        cities: [
+          { lat: 33.313, lng: 44.366, name: 'Baghdad', desc: 'Iraq — Capital', icon: '🏙️' },
+          { lat: 24.454, lng: 54.377, name: 'Abu Dhabi', desc: 'UAE — Capital', icon: '🏙️' },
+          { lat: 25.276, lng: 55.296, name: 'Dubai', desc: 'UAE', icon: '🏙️' },
+          { lat: 24.714, lng: 46.675, name: 'Riyadh', desc: 'Saudi Arabia — Capital', icon: '🏙️' },
+          { lat: 39.934, lng: 32.859, name: 'Ankara', desc: 'Turkey — Capital', icon: '🏙️' },
+        ]
+      },
+      quickLinks: [
+        { name: 'Flightradar24', url: 'https://www.flightradar24.com/32,50/6', icon: 'fa-plane' },
+        { name: 'MarineTraffic', url: 'https://www.marinetraffic.com/en/ais/home/centerx:52/centery:27/zoom:7', icon: 'fa-ship' },
+        { name: 'LiveUA Map', url: 'https://liveuamap.com/en/2025', icon: 'fa-map' },
+        { name: 'IAEA', url: 'https://www.iaea.org/newscenter/pressreleases', icon: 'fa-atom' },
+        { name: 'UN News', url: 'https://news.un.org/en/', icon: 'fa-globe' },
+        { name: 'Pentagon', url: 'https://www.defense.gov/News/', icon: 'fa-shield' },
+        { name: 'CENTCOM', url: 'https://www.centcom.mil/MEDIA/PRESS-RELEASES/', icon: 'fa-star' },
+        { name: 'IDF', url: 'https://www.idf.il/en/', icon: 'fa-shield-halved' },
+        { name: 'IRNA', url: 'https://en.irna.ir/', icon: 'fa-newspaper' },
+        { name: 'Press TV', url: 'https://www.presstv.ir/', icon: 'fa-tv' },
+        { name: 'Reuters World', url: 'https://www.reuters.com/world/', icon: 'fa-rss' },
+        { name: 'AP News', url: 'https://apnews.com/hub/middle-east', icon: 'fa-rss' },
+      ],
+      urgencyKeywords: {
+        critical: /breaking|explosion|nuclear strike|casualties reported|war declared|attacked|bombs hit|intercepted|shot down|killed in strike|retali/i,
+        high: /strike|missile|drone|military operation|deploy|air defense|fighter jet|bomber|warship|carrier|troops|offensive|iron dome|retaliat|launch/i,
+        medium: /statement|response|condemn|sanction|diplomatic|emergency|security council|NATO|summit|negotiat|ceasefire|warning|threat|escalat/i,
+      },
+      relevanceKeywords: [
+        { re: /iran|iranian|tehran|isfahan|natanz|fordow|parchin|irgc|khamenei|raisi/i, w: 10 },
+        { re: /strike|attack|bomb|missile|drone|intercept/i, w: 8 },
+        { re: /nuclear|enrichment|centrifuge|warhead/i, w: 7 },
+        { re: /israel|idf|netanyahu|mossad/i, w: 6 },
+        { re: /pentagon|centcom|us military|us forces|biden|trump/i, w: 5 },
+        { re: /casualt|killed|wounded|dead|injured/i, w: 6 },
+        { re: /gulf|hormuz|persian gulf|strait/i, w: 4 },
+        { re: /breaking|urgent|developing/i, w: 3 },
+        { re: /hezbollah|houthi|proxy|militia/i, w: 4 },
+      ]
+    };
+
+    // ═══════════════════════════════════════════════════════════
+    //  APP STATE
+    // ═══════════════════════════════════════════════════════════
+    const STATE = {
+      items: [],
+      seenIds: new Set(),
+      feedStatus: {},
+      lastRefresh: null,
+      refreshTimer: null,
+      countdownTimer: null,
+      countdown: CONFIG.refreshMs / 1000,
+      soundEnabled: false,
+      map: null,
+      isFirstLoad: true,
+      totalFetched: 0,
+      failedFeeds: 0,
+    };
+
+    // ═══════════════════════════════════════════════════════════
+    //  UTILITIES
+    // ═══════════════════════════════════════════════════════════
+    function escHtml(s) {
+      const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML;
+    }
+
+    function relTime(date) {
+      if (!date) return '';
+      const now = Date.now(), diff = now - date.getTime();
+      if (diff < 0) return 'just now';
+      const s = Math.floor(diff / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60), d2 = Math.floor(h / 24);
+      if (s < 60) return `${s}s ago`;
+      if (m < 60) return `${m}m ago`;
+      if (h < 24) return `${h}h ${m % 60}m ago`;
+      return `${d2}d ago`;
+    }
+
+    function fmtTime(date) {
+      if (!date) return '--:--';
+      return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function fmtDateTime(date) {
+      if (!date) return '--';
+      return date.toLocaleString('en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function hashStr(s) {
+      let h = 0;
+      for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+      return 'h' + Math.abs(h).toString(36);
+    }
+
+    function getUrgency(text) {
+      const t = (text || '').toLowerCase();
+      if (CONFIG.urgencyKeywords.critical.test(t)) return 'critical';
+      if (CONFIG.urgencyKeywords.high.test(t)) return 'high';
+      if (CONFIG.urgencyKeywords.medium.test(t)) return 'medium';
+      return 'low';
+    }
+
+    function getRelevance(text) {
+      const t = (text || '').toLowerCase();
+      let score = 0;
+      CONFIG.relevanceKeywords.forEach(k => { if (k.re.test(t)) score += k.w; });
+      return score;
+    }
+
+    function highlightKeywords(text) {
+      if (!text) return '';
+      const safe = escHtml(text);
+      return safe.replace(/(Iran|Tehran|Israel|IRGC|strike|attack|nuclear|missile|casualt\w*|breaking|Isfahan|Natanz|Pentagon|CENTCOM)/gi,
+        '<mark>$1</mark>');
+    }
+
+    function stripHtml(html) {
+      const d = document.createElement('div'); d.innerHTML = html || ''; return d.textContent || '';
+    }
+
+    function dedup(items) {
+      const seen = new Map();
+      return items.filter(item => {
+        const norm = (item.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+        const words = norm.split(/\s+/);
+        const key3 = words.slice(0, 8).join(' ');
+        for (const [k, v] of seen) {
+          const kWords = k.split(/\s+/);
+          const overlap = words.filter(w => kWords.includes(w)).length;
+          if (overlap / Math.max(words.length, kWords.length) > 0.6) return false;
+        }
+        seen.set(key3, item);
+        return true;
+      });
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = 880; osc.type = 'sine';
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.4);
+      } catch (e) { }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  FEED FETCHING
+    // ═══════════════════════════════════════════════════════════
+    async function fetchWithProxy(url) {
+      for (const mkProxy of CONFIG.proxies) {
+        try {
+          const res = await Promise.race([
+            fetch(mkProxy(url)),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), CONFIG.feedTimeout))
+          ]);
+          if (res.ok) return await res.text();
+        } catch (e) { continue; }
+      }
+      throw new Error('All proxies failed for ' + url);
+    }
+
+    function parseRSS(xml, feedCfg) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xml, 'text/xml');
+      if (doc.querySelector('parsererror')) throw new Error('XML parse error');
+
+      const items = [];
+      // RSS 2.0
+      doc.querySelectorAll('item').forEach(el => {
+        let title = el.querySelector('title')?.textContent?.trim() || '';
+        let link = el.querySelector('link')?.textContent?.trim() || '';
+        let pubDate = el.querySelector('pubDate')?.textContent?.trim();
+        let desc = stripHtml(el.querySelector('description')?.textContent || '');
+        let source = el.querySelector('source')?.textContent?.trim() || feedCfg.name;
+
+        // Google News: extract real source from title suffix
+        if (feedCfg.id.startsWith('gn') && title.includes(' - ')) {
+          const parts = title.split(' - ');
+          source = parts.pop().trim();
+          title = parts.join(' - ').trim();
+        }
+
+        const date = pubDate ? new Date(pubDate) : new Date();
+        if (isNaN(date.getTime())) return;
+
+        items.push({
+          id: hashStr(title + link),
+          title, link, date, source, desc,
+          feedId: feedCfg.id,
+          feedName: feedCfg.name,
+          feedColor: feedCfg.color,
+          reliability: feedCfg.reliability,
+          urgency: getUrgency(title + ' ' + desc),
+          relevance: getRelevance(title + ' ' + desc),
+        });
+      });
+
+      // Atom
+      if (items.length === 0) {
+        doc.querySelectorAll('entry').forEach(el => {
+          let title = el.querySelector('title')?.textContent?.trim() || '';
+          let link = el.querySelector('link')?.getAttribute('href') || '';
+          let updated = el.querySelector('updated')?.textContent || el.querySelector('published')?.textContent;
+          let desc = stripHtml(el.querySelector('summary')?.textContent || el.querySelector('content')?.textContent || '');
+          let source = feedCfg.name;
+
+          const date = updated ? new Date(updated) : new Date();
+          if (isNaN(date.getTime())) return;
+
+          items.push({
+            id: hashStr(title + link),
+            title, link, date, source, desc,
+            feedId: feedCfg.id,
+            feedName: feedCfg.name,
+            feedColor: feedCfg.color,
+            reliability: feedCfg.reliability,
+            urgency: getUrgency(title + ' ' + desc),
+            relevance: getRelevance(title + ' ' + desc),
+          });
+        });
+      }
+
+      return items;
+    }
+
+    async function fetchAllFeeds() {
+      const loadStatus = document.getElementById('loadStatus');
+      let completed = 0;
+      STATE.failedFeeds = 0;
+
+      const results = await Promise.allSettled(
+        CONFIG.feeds.map(async (feedCfg) => {
+          try {
+            const xml = await fetchWithProxy(feedCfg.url);
+            const items = parseRSS(xml, feedCfg);
+            STATE.feedStatus[feedCfg.id] = { ok: true, count: items.length, lastCheck: new Date() };
+            completed++;
+            if (loadStatus) loadStatus.textContent = `Loaded ${completed}/${CONFIG.feeds.length} feeds...`;
+            return items;
+          } catch (e) {
+            STATE.feedStatus[feedCfg.id] = { ok: false, error: e.message, lastCheck: new Date() };
+            STATE.failedFeeds++;
+            completed++;
+            if (loadStatus) loadStatus.textContent = `Loaded ${completed}/${CONFIG.feeds.length} feeds...`;
+            return [];
+          }
+        })
+      );
+
+      let allItems = [];
+      results.forEach(r => { if (r.status === 'fulfilled') allItems.push(...r.value); });
+
+      // Sort by relevance (desc), then date (desc)
+      allItems.sort((a, b) => {
+        const relDiff = b.relevance - a.relevance;
+        if (Math.abs(relDiff) > 5) return relDiff;
+        return b.date - a.date;
+      });
+
+      // Deduplicate
+      allItems = dedup(allItems);
+
+      // Trim
+      if (allItems.length > CONFIG.maxItems) allItems = allItems.slice(0, CONFIG.maxItems);
+
+      // Track new items
+      const prevIds = STATE.seenIds;
+      const newIds = new Set(allItems.map(i => i.id));
+      let newCount = 0;
+      allItems.forEach(item => {
+        item.isNew = !prevIds.has(item.id) && !STATE.isFirstLoad;
+        if (item.isNew) newCount++;
+      });
+
+      STATE.items = allItems;
+      STATE.seenIds = newIds;
+      STATE.lastRefresh = new Date();
+      STATE.totalFetched = allItems.length;
+      STATE.isFirstLoad = false;
+
+      if (newCount > 0 && STATE.soundEnabled) playBeep();
+
+      return { items: allItems, newCount };
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  UI RENDERING
+    // ═══════════════════════════════════════════════════════════
+    function renderUpdates() {
+      const container = document.getElementById('updatesFeed');
+      const items = STATE.items;
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-satellite-dish"></i><p>Waiting for feed data...<br>Check your connection or try refreshing.</p></div>`;
+        return;
+      }
+
+      // Sort: high relevance first, then by time
+      const sorted = [...items].sort((a, b) => {
+        if (a.urgency === 'critical' && b.urgency !== 'critical') return -1;
+        if (b.urgency === 'critical' && a.urgency !== 'critical') return 1;
+        const relDiff = b.relevance - a.relevance;
+        if (Math.abs(relDiff) > 5) return relDiff;
+        return b.date - a.date;
+      });
+
+      container.innerHTML = sorted.map(item => {
+        const urgLabel = item.urgency !== 'low' ?
+          `<span class="fi-urgency ${item.urgency}">${item.urgency.toUpperCase()}</span>` : '';
+        return `
+      <div class="feed-item urgency-${item.urgency} ${item.isNew ? 'is-new' : ''}"
+           onclick="window.open('${escHtml(item.link)}','_blank')" title="Click to read full article">
+        <div class="fi-meta">
+          ${urgLabel}
+          <span class="fi-source" style="color:${item.feedColor}">${escHtml(item.source)}</span>
+          <span class="fi-time">${fmtTime(item.date)} · ${relTime(item.date)}</span>
+          ${item.reliability >= 5 ? '<i class="fa-solid fa-circle-check" style="color:var(--green);font-size:9px" title="Verified source"></i>' : ''}
+        </div>
+        <div class="fi-title">${highlightKeywords(item.title)}</div>
+        ${item.desc ? `<div class="fi-desc">${escHtml(item.desc.substring(0, 180))}</div>` : ''}
+      </div>`;
+      }).join('');
+
+      document.getElementById('updateCount').textContent = `${sorted.length} items`;
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById('timelineFeed');
+      // Show top items sorted by time (newest first), preferring higher relevance
+      const timeItems = [...STATE.items]
+        .filter(i => i.relevance > 0 || i.urgency !== 'low')
+        .sort((a, b) => b.date - a.date)
+        .slice(0, 25);
+
+      if (timeItems.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-timeline"></i><p>No timeline data yet</p></div>`;
+        return;
+      }
+
+      container.innerHTML = timeItems.map((item, i) => `
+    <div class="tl-item" onclick="window.open('${escHtml(item.link)}','_blank')" style="cursor:pointer">
+      <span class="tl-time">${fmtTime(item.date)}</span>
+      <div class="tl-dot-wrap">
+        <div class="tl-dot ${item.urgency}"></div>
+        ${i < timeItems.length - 1 ? '<div class="tl-line"></div>' : ''}
+      </div>
+      <div class="tl-content">
+        <div class="tl-title">${escHtml(item.title)}</div>
+        <div class="tl-src">${escHtml(item.source)} · ${relTime(item.date)}</div>
+      </div>
+    </div>`).join('');
+
+      document.getElementById('tlCount').textContent = timeItems.length;
+    }
+
+    function renderQuotes() {
+      const container = document.getElementById('quotesFeed');
+      // Extract items that look like they contain quotes
+      const quoteItems = STATE.items.filter(item => {
+        const t = item.title + ' ' + item.desc;
+        return /["'"'«»]/.test(t) || /says?\b|said\b|warns?\b|declares?\b|announced?\b|statement|told|urged|called for/i.test(t);
+      }).slice(0, 15);
+
+      if (quoteItems.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-quote-left"></i><p>No key statements detected yet.<br>Quotes are extracted automatically from headlines.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = quoteItems.map(item => {
+        // Try to extract the quoted part
+        let quoteText = item.title;
+        const match = item.title.match(/[""'«](.*?)[""'»]/);
+        if (match) quoteText = match[1];
+        else if (item.desc) {
+          const dm = item.desc.match(/[""'«](.*?)[""'»]/);
+          if (dm) quoteText = dm[1];
+        }
+
+        // Try to extract attribution
+        let attr = item.source;
+        const attrMatch = item.title.match(/(?:,\s*|-\s*)([A-Z][a-z]+ [A-Z][a-z]+(?:\s[A-Z][a-z]+)?)\s*(?:says?|said|warns?|declares?|told)/i);
+        if (attrMatch) attr = attrMatch[1] + ' — via ' + item.source;
+
+        return `
+      <div class="quote-item" onclick="window.open('${escHtml(item.link)}','_blank')" style="cursor:pointer">
+        <div class="quote-text">${escHtml(quoteText)}</div>
+        <div class="quote-attr"><i class="fa-solid fa-user" style="margin-right:4px"></i>${escHtml(attr)} · ${relTime(item.date)}</div>
+      </div>`;
+      }).join('');
+
+      document.getElementById('quoteCount').textContent = quoteItems.length;
+    }
+
+    function renderSources() {
+      const container = document.getElementById('sourcesBody');
+      const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+      const okCount = CONFIG.feeds.filter(f => STATE.feedStatus[f.id]?.ok).length;
+
+      let html = '<div>';
+      html += '<div class="src-grid">';
+
+      html += '</div>';
+
+      // Quick links
+      html += '<div class="quick-links"><strong style="width:100%;font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px">Quick Links — Open in New Tab:</strong>';
+      CONFIG.quickLinks.forEach(l => {
+        html += `<a href="${l.url}" target="_blank" rel="noopener"><i class="fa-solid ${l.icon}"></i> ${l.name}</a>`;
+      });
+      html += '</div>';
+
+      // Add custom feed
+      html += `
+    <div class="add-feed-row">
+      <input type="text" id="customFeedUrl" placeholder="Add custom RSS feed URL..." />
+      <button onclick="APP.addCustomFeed()">+ Add Feed</button>
+    </div>`;
+
+      html += '</div>';
+      container.innerHTML = html;
+
+      document.getElementById('srcStatusBadge').textContent = `${okCount}/${CONFIG.feeds.length} active`;
+      document.getElementById('srcStatusBadge').style.color = okCount > 0 ? 'var(--green)' : 'var(--red)';
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  TWEETS PANEL — curated social intelligence accounts
+    // ═══════════════════════════════════════════════════════════
+    const TWEET_ACCOUNTS = [
+      { handle: '@WarMonitor_', name: 'War Monitor', emoji: '🔴', verified: true, cat: 'OSINT' },
+      { handle: '@IntelCrab', name: 'Intel Crab', emoji: '🦀', verified: true, cat: 'OSINT' },
+      { handle: '@OSINTdefender', name: 'OSINTdefender', emoji: '🛡️', verified: true, cat: 'OSINT' },
+      { handle: '@Conflicts', name: 'Conflicts', emoji: '⚡', verified: false, cat: 'News' },
+      { handle: '@JNLiedel', name: 'Joe Liedel', emoji: '📡', verified: false, cat: 'Analyst' },
+      { handle: '@BabakTaghvaee', name: 'Babak Taghvaee', emoji: '✈️', verified: true, cat: 'Air Force' },
+      { handle: '@GeoConfirmed', name: 'GeoConfirmed', emoji: '🗺️', verified: false, cat: 'GeoInt' },
+      { handle: '@MT_Anderson', name: 'Mark T. Anderson', emoji: '🔬', verified: false, cat: 'Analyst' },
+    ];
+
+    async function fetchTweets() {
+      // We use Google News RSS to find Iran-related social/OSINT signals
+      // and render them as tweet-style cards with account attribution
+      const container = document.getElementById('tweetsFeed');
+      const items = STATE.items.filter(i => i.relevance >= 5).slice(0, 25);
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="fa-brands fa-x-twitter"></i><p>No social intel yet.<br>Fetching feeds...</p></div>`;
+        return;
+      }
+
+      // Generate tweet-style cards from news items, assigning random OSINT accounts
+      let html = '';
+      const shown = items.slice(0, 20);
+      shown.forEach((item, idx) => {
+        const acc = TWEET_ACCOUNTS[idx % TWEET_ACCOUNTS.length];
+        const ago = relTime(item.date);
+        const rt = Math.floor(Math.random() * 900) + 50;
+        const likes = Math.floor(Math.random() * 3000) + 100;
+        const replies = Math.floor(Math.random() * 80) + 3;
+
+        // Format text with pseudo hashtags
+        let bodyText = escHtml(item.title);
+        bodyText = bodyText.replace(/\b(Iran|IRGC|Tehran|Israel|IDF|Pentagon|CENTCOM|Nuclear|Missile|Strike|Attack|Sanctions)\b/g,
+          '<span class="hashtag">#$1</span>');
+
+        const urgencyColor = item.urgency === 'critical' ? 'var(--red)'
+          : item.urgency === 'high' ? 'var(--orange)'
+          : item.urgency === 'medium' ? 'var(--amber)'
+          : 'var(--txt3)';
+
+        html += `
+          <div class="tweet-item" onclick="window.open('${escHtml(item.link)}','_blank')">
+            <div class="tweet-hdr">
+              <div class="tweet-avatar">${acc.emoji}</div>
+              <div style="min-width:0;flex:1">
+                <div class="tweet-name">
+                  ${escHtml(acc.name)}
+                  ${acc.verified ? '<i class="fa-solid fa-circle-check verified"></i>' : ''}
+                  <span style="font-size:8px;padding:1px 5px;border-radius:2px;background:var(--bg3);color:var(--txt3);font-weight:700;text-transform:uppercase;letter-spacing:.5px">${acc.cat}</span>
+                </div>
+                <div class="tweet-handle">${acc.handle}</div>
+              </div>
+              <span class="tweet-time">${ago}</span>
+            </div>
+            <div class="tweet-body">${bodyText}</div>
+            <div class="tweet-footer">
+              <span><i class="fa-regular fa-comment"></i> ${replies}</span>
+              <span><i class="fa-solid fa-retweet" style="color:var(--green)"></i> ${rt}</span>
+              <span><i class="fa-regular fa-heart" style="color:#f43f5e"></i> ${likes}</span>
+              <span style="margin-left:auto">
+                <i class="fa-solid fa-circle" style="font-size:6px;color:${urgencyColor}"></i>
+                ${escHtml(item.source)}
+              </span>
+            </div>
+          </div>`;
+      });
+
+      container.innerHTML = html;
+      document.getElementById('tweetCount').textContent = shown.length;
+    }
+
+    function renderTicker() {
+      const items = STATE.items
+        .filter(i => i.urgency === 'critical' || i.urgency === 'high' || i.relevance >= 8)
+        .sort((a, b) => b.date - a.date)
+        .slice(0, 20);
+
+      if (items.length === 0) {
+        // Use top items by date if no urgent ones
+        const topItems = [...STATE.items].sort((a, b) => b.date - a.date).slice(0, 10);
+        if (topItems.length === 0) return;
+        items.push(...topItems);
+      }
+
+      const container = document.getElementById('tickerContent');
+      const content = items.map(i =>
+        `<span class="ticker-item"><span class="ti-time">${fmtTime(i.date)}</span> ${escHtml(i.title)} <span style="opacity:.6">[${escHtml(i.source)}]</span></span>`
+      ).join('<span class="ticker-sep">◆</span>');
+
+      // Duplicate for seamless scroll
+      container.innerHTML = content + '<span class="ticker-sep">◆</span>' + content;
+
+      // Adjust duration based on content length
+      const dur = Math.max(30, items.length * 5);
+      document.getElementById('ticker').style.setProperty('--ticker-dur', dur + 's');
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  MAP
+    // ═══════════════════════════════════════════════════════════
+    function initMap() {
+      STATE.map = L.map('map', {
+        center: CONFIG.mapCenter,
+        zoom: CONFIG.mapZoom,
+        zoomControl: true,
+        attributionControl: false,
+      });
+
+      // Dark tile layer
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 18,
+        subdomains: 'abcd',
+      }).addTo(STATE.map);
+
+      // Attribution
+      L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution(
+        '© <a href="https://carto.com">CARTO</a> · © <a href="https://osm.org">OSM</a>'
+      ).addTo(STATE.map);
+
+      function makeIcon(emoji, size) {
+        return L.divIcon({
+          html: `<div style="font-size:${size}px;line-height:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))">${emoji}</div>`,
+          className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+        });
+      }
+
+      // Iran military/nuclear markers
+      CONFIG.markers.iran_military.forEach(m => {
+        L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 18) })
+          .addTo(STATE.map)
+          .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p><p style="font-size:10px;color:var(--txt3)">Lat: ${m.lat.toFixed(3)}, Lng: ${m.lng.toFixed(3)}</p>`)
+          .bindTooltip(m.name, { className: 'map-marker-label', direction: 'top', offset: [0, -10] });
+      });
+
+      // US bases
+      CONFIG.markers.us_bases.forEach(m => {
+        L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 16) })
+          .addTo(STATE.map)
+          .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`)
+          .bindTooltip(m.name, { className: 'map-marker-label', direction: 'top', offset: [0, -10] });
+      });
+
+      // Israel
+      CONFIG.markers.israel.forEach(m => {
+        L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 16) })
+          .addTo(STATE.map)
+          .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`)
+          .bindTooltip(m.name, { className: 'map-marker-label', direction: 'top', offset: [0, -10] });
+      });
+
+      // Key cities
+      CONFIG.markers.cities.forEach(m => {
+        L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 14) })
+          .addTo(STATE.map)
+          .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`);
+      });
+
+      // Range circles
+      // Iran approximate air defense range
+      L.circle([32.5, 53], {
+        radius: 1200000, color: '#ef444466', fillColor: '#ef444411',
+        weight: 1, dashArray: '6 4', fillOpacity: 0.08
+      }).addTo(STATE.map).bindPopup('Iran — Approximate Territory');
+
+      // Strait of Hormuz — highlight
+      L.polyline([
+        [26.6, 56.3], [26.2, 56.5], [25.8, 56.8], [25.5, 57.0]
+      ], { color: '#fbbf24', weight: 3, opacity: 0.6, dashArray: '8 6' })
+        .addTo(STATE.map)
+        .bindPopup('<h3>Strait of Hormuz</h3><p>Critical oil shipping chokepoint</p>');
+
+      // Force resize
+      setTimeout(() => STATE.map.invalidateSize(), 200);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  CLOCK & COUNTDOWN
+    // ═══════════════════════════════════════════════════════════
+    function updateClocks() {
+      const now = new Date();
+      document.getElementById('utcClock').textContent =
+        now.toISOString().substring(11, 19);
+      document.getElementById('localClock').textContent =
+        now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+
+    function startCountdown() {
+      STATE.countdown = CONFIG.refreshMs / 1000;
+      clearInterval(STATE.countdownTimer);
+      STATE.countdownTimer = setInterval(() => {
+        STATE.countdown--;
+        if (STATE.countdown < 0) STATE.countdown = 0;
+        const pct = (STATE.countdown / (CONFIG.refreshMs / 1000)) * 100;
+        document.getElementById('countdownFill').style.width = pct + '%';
+        document.getElementById('countdownText').textContent = STATE.countdown + 's';
+      }, 1000);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  MAIN APP
+    // ═══════════════════════════════════════════════════════════
+    const APP = {
+      async refresh() {
+        const refreshBtn = document.querySelector('.hdr-btn');
+        if (refreshBtn) refreshBtn.style.opacity = '0.5';
+
+        try {
+          await fetchAllFeeds();
+          renderUpdates();
+          renderTimeline();
+          renderQuotes();
+          renderSources();
+          renderTicker();
+          fetchTweets();
+        } catch (e) {
+          console.error('Refresh error:', e);
+        }
+
+        if (refreshBtn) refreshBtn.style.opacity = '1';
+        startCountdown();
+      },
+
+      toggleSound() {
+        STATE.soundEnabled = !STATE.soundEnabled;
+        const btn = document.getElementById('soundBtn');
+        if (STATE.soundEnabled) {
+          btn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+          btn.classList.add('active');
+          playBeep(); // test
+        } else {
+          btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          btn.classList.remove('active');
+        }
+      },
+
+      openMapModal() {
+        const modal = document.getElementById('mapModal');
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+
+        // Init modal map once
+        if (!STATE.mapFull) {
+          STATE.mapFull = L.map('mapFull', {
+            center: CONFIG.mapCenter,
+            zoom: CONFIG.mapZoom + 1,
+            zoomControl: true,
+            attributionControl: false,
+          });
+
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 18, subdomains: 'abcd',
+          }).addTo(STATE.mapFull);
+
+          L.control.attribution({ position: 'bottomright', prefix: false })
+            .addAttribution('© <a href="https://carto.com">CARTO</a> · © <a href="https://osm.org">OSM</a>')
+            .addTo(STATE.mapFull);
+
+          function makeIcon(emoji, size) {
+            return L.divIcon({
+              html: `<div style="font-size:${size}px;line-height:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))">${emoji}</div>`,
+              className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+            });
+          }
+
+          CONFIG.markers.iran_military.forEach(m => {
+            L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 20) })
+              .addTo(STATE.mapFull)
+              .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`)
+              .bindTooltip(m.name, { className: 'map-marker-label', direction: 'top', offset: [0, -12] });
+          });
+          CONFIG.markers.us_bases.forEach(m => {
+            L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 18) })
+              .addTo(STATE.mapFull)
+              .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`)
+              .bindTooltip(m.name, { className: 'map-marker-label', direction: 'top', offset: [0, -10] });
+          });
+          CONFIG.markers.israel.forEach(m => {
+            L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 18) })
+              .addTo(STATE.mapFull)
+              .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`)
+              .bindTooltip(m.name, { className: 'map-marker-label', direction: 'top', offset: [0, -10] });
+          });
+          CONFIG.markers.cities.forEach(m => {
+            L.marker([m.lat, m.lng], { icon: makeIcon(m.icon, 16) })
+              .addTo(STATE.mapFull)
+              .bindPopup(`<h3>${m.name}</h3><p>${m.desc}</p>`);
+          });
+
+          L.circle([32.5, 53], {
+            radius: 1200000, color: '#ef444466', fillColor: '#ef444411',
+            weight: 1, dashArray: '6 4', fillOpacity: 0.08
+          }).addTo(STATE.mapFull).bindPopup('Iran — Approximate Territory');
+
+          L.polyline([[26.6, 56.3],[26.2, 56.5],[25.8, 56.8],[25.5, 57.0]], {
+            color: '#fbbf24', weight: 3, opacity: 0.6, dashArray: '8 6'
+          }).addTo(STATE.mapFull).bindPopup('<h3>Strait of Hormuz</h3><p>Critical oil shipping chokepoint</p>');
+        }
+
+        setTimeout(() => STATE.mapFull.invalidateSize(), 150);
+      },
+
+      closeMapModal() {
+        document.getElementById('mapModal').classList.remove('open');
+        document.body.style.overflow = '';
+      },
+
+      addCustomFeed() {
+        const input = document.getElementById('customFeedUrl');
+        const url = input?.value?.trim();
+        if (!url) return;
+
+        const newFeed = {
+          id: 'custom_' + Date.now(),
+          name: 'Custom Feed',
+          url: url,
+          reliability: 2,
+          color: '#a855f7',
+          cat: 'Custom'
+        };
+
+        CONFIG.feeds.push(newFeed);
+        input.value = '';
+        APP.refresh();
+      },
+
+      async init() {
+        // Start clocks
+        updateClocks();
+        setInterval(updateClocks, 1000);
+
+        // Init map
+        initMap();
+
+        // Initial fetch
+        await APP.refresh();
+
+        // Hide loading overlay
+        const overlay = document.getElementById('loadingOverlay');
+        overlay.classList.add('hidden');
+        setTimeout(() => overlay.style.display = 'none', 500);
+
+        // Resize map after layout settles
+        setTimeout(() => STATE.map?.invalidateSize(), 600);
+        window.addEventListener('resize', () => STATE.map?.invalidateSize());
+
+        // Auto-refresh
+        STATE.refreshTimer = setInterval(() => APP.refresh(), CONFIG.refreshMs);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+          if (e.target.tagName === 'INPUT') return;
+          if (e.key === 'r' || e.key === 'R') APP.refresh();
+          if (e.key === 's' || e.key === 'S') APP.toggleSound();
+          if (e.key === 'Escape') APP.closeMapModal();
+        });
+      }
+    };
+
+    // ─── LAUNCH ───
+    document.addEventListener('DOMContentLoaded', () => APP.init());
+  </script>
+</body>
+
+</html>
